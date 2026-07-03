@@ -97,6 +97,6 @@ def transform_cpu_data():
         
         print("Components:", formatted_specs)
     
-    return formatted_specs  
+    return formatted_specs    
 
 transform_cpu_data()
