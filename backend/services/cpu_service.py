@@ -1,4 +1,5 @@
 from backend.api.cpu_api import fetch_cpu_data
+from backend.models.cpu import insert_cpu_data
 import json
 
 # Remove any special characters in strings
@@ -12,10 +13,7 @@ def sanitize(text):
 # Fetches the raw CPU data and transforms it so that it's clean and organized
 def transform_cpu_data():
     response = fetch_cpu_data() # Fetches data from the API
-    
     data = json.loads(response) # Loads response in JSON format
-        
-    specs = []
     seen = set() # Tracks duplicate in memory
     
     """
@@ -68,35 +66,11 @@ def transform_cpu_data():
             else:
                 seen.add(fingerprint)
             
-            #  # Skip if already in the database
-            # if cpu_exists(brand, model, cores, base_clock, boost_clock):
-            #     print(f"Already in DB, skipping: {brand} {model}")
-            #     continue
-            
-            cpu = {
-                "brand": brand,
-                "model": model,
-                "cores": cores,
-                "base_clock": base_clock,
-                "boost_clock": boost_clock,
-                "tdp": tdp,
-                "integrated_graphics": integrated_graphics,
-                "multithreading": multithreading,
-                "currency": currency,
-                "price": price
-            }
-            
-            specs.append(cpu)
+            insert_cpu_data(brand, model, cores, tdp, base_clock, boost_clock, integrated_graphics, multithreading, currency, price)
         
         except Exception as e:
             # One bad CPU won't kill the whole pipeline — just skip it
             print(f"Failed to process a CPU, skipping: {e}")
-            continue
-        
-        formatted_specs = json.dumps(specs, indent= 2)
-        
-        print("Components:", formatted_specs)
-    
-    return formatted_specs    
+            continue   
 
 transform_cpu_data()
