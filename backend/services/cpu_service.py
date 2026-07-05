@@ -2,75 +2,102 @@ from backend.api.cpu_api import fetch_cpu_data
 from backend.models.cpu import insert_cpu_data
 import json
 
-# Remove any special characters in strings
-def sanitize(text):
-    if not isinstance(text, str):
-        return text
-    special_characters = '"#$%^&*()-+?_=,!<>/'
-    return ''.join(c for c in text if c not in special_characters)
+class CpuService:
+    def __init__(self):
+        self.seen = set() # Tracks duplicates across entire run
+        
+    """
+    Remove any special characters in string fields
+    """
+    def _sanitize(self, text):
+        if not isinstance(text, str):
+            return text
+        special_characters = '"#$%^&*()-+?_=,!<>/'
+        return ''.join(c for c in text if c not in special_characters)
 
 
-# Fetches the raw CPU data and transforms it so that it's clean and organized
-def transform_cpu_data():
-    response = fetch_cpu_data() # Fetches data from the API
-    data = json.loads(response) # Loads response in JSON format
-    seen = set() # Tracks duplicate in memory
+    """
+    - Transforms one raw CPU dict into a clean dict
+    - Returns None if a record is unusable
+    """
+    def _transform(self, cpu_data):
+        brand = self._sanitize(cpu_data.get('brand'))
+        model = self._sanitize(cpu_data.get('model'))
+        
+        cores = cpu_data.get('cores') or 0
+        tdp = cpu_data.get('tdp') or 0
+        
+        """
+            - Convert both base_clock and boost_clock from huge integers to decimals, but in GHz format
+            - Example: 2700000000 = 2.7GHz
+            - Added conditional checks for CPUs that have no base or boost clock
+        """
+        base_clock  = round(cpu_data['base_clock']['cycles'] / 1_000_000_000, 1) if cpu_data.get('base_clock') else None
+        boost_clock = round(cpu_data['boost_clock']['cycles'] / 1_000_000_000, 1) if cpu_data.get('boost_clock') else None
+
+        integrated_graphics = cpu_data.get('integrated_graphics') or "None"
+        multithreading = cpu_data.get('multithreading') or False
+
+        """
+            - Fetch both the currency and the actual price of the CPU
+            - Conditional check for CPUs that have no price
+        """
+        currency = cpu_data['price'][0] if cpu_data.get('price') else None
+        price = cpu_data['price'][1] if cpu_data.get('price') else None
+
+        return {
+            "brand": brand,
+            "model": model,
+            "cores": cores,
+            "tdp": tdp,
+            "base_clock": base_clock,
+            "boost_clock": boost_clock,
+            "integrated_graphics": integrated_graphics,
+            "multithreading": multithreading,
+            "currency": currency,
+            "price": price
+        }
+
     
-    """
-    - Loop through the dictionary to retrieve each individual object 
-    - Use .get() to replace accessing key values directly
-    - Prevents one bad data from crashing entire process
-    """
-      
-    for cpu_data in data['cpu']:
-        try:
+    # Check if this CPU is already processed in the run
+    def _is_duplicate(self, cpu):
+        fingerprint = (cpu['brand'], cpu['model'], cpu['cores'], cpu['base_clock'], cpu['boost_clock'])
         
-            brand = sanitize(cpu_data.get('brand'))
-            model = sanitize(cpu_data.get('model'))
-            cores = sanitize(cpu_data.get('cores')) or 0
-            tdp = sanitize(cpu_data.get('tdp')) or 0
-            
-            """
-                - Convert both base_clock and boost_clock from huge integers to decimals, but in GHz format
-                - Example: 2700000000 = 2.7GHz
-                - Added conditional checks for CPUs that have no base or boost clock
-            """
-            base_clock  = round(cpu_data['base_clock']['cycles'] / 1_000_000_000, 1) if cpu_data.get('base_clock') else None
-            boost_clock = round(cpu_data['boost_clock']['cycles'] / 1_000_000_000, 1) if cpu_data.get('boost_clock') else None
-            
-            
-            integrated_graphics = cpu_data.get('integrated_graphics') or "None"
-            multithreading = cpu_data.get('multithreading') or False
-            
-            """
-                - Fetch both the currency and the actual price of the CPU
-                - Conditional check for CPUs that have no price
-            """
-            currency = cpu_data['price'][0] if cpu_data.get('price') else None
-            price = cpu_data['price'][1] if cpu_data.get('price') else None
-            
-            # Skip records missing critical fields
-            if not brand or not model:
-                print(f"Skipping — missing brand or model: {cpu_data}")
-                continue
-            
-            """
-            - Build a fingerprint to catch duplicates
-            - Same brand + model + cores + clocks = Same CPU
-            - Different clocks = Different CPU, both are stored
-            """
-            fingerprint = (brand, model, cores, base_clock, boost_clock)
-            if fingerprint in seen:
-                print(f"Duplicate skipped: {brand} {model}")
-                continue
-            else:
-                seen.add(fingerprint)
-            
-            insert_cpu_data(brand, model, cores, tdp, base_clock, boost_clock, integrated_graphics, multithreading, currency, price)
-        
-        except Exception as e:
-            # One bad CPU won't kill the whole pipeline — just skip it
-            print(f"Failed to process a CPU, skipping: {e}")
-            continue   
+        if fingerprint in self.seen:
+            print(f"Duplicate skipped: {cpu['brand']} {cpu['model']}")
+            return True
+        self.seen.add(fingerprint)
+        return False
 
-transform_cpu_data()
+    
+    # Insert all unique data into the database
+    def _insert(self, cpu):
+        insert_cpu_data(
+            cpu['brand'], cpu['model'], cpu['cores'], cpu['tdp'],
+            cpu['base_clock'], cpu['boost_clock'], cpu['integrated_graphics'],
+            cpu['multithreading'], cpu['currency'], cpu['price']
+        )
+        print(f"Inserted: {cpu['brand']} {cpu['model']}")
+
+    # Entry point - runs the entire pipeline
+    def run(self):
+        response = fetch_cpu_data()
+        data = json.loads(response)
+
+        for cpu_data in data['cpu']:
+            try:
+                cpu = self._transform(cpu_data)
+
+                if cpu is None:
+                    continue
+                
+                if self._is_duplicate(cpu):
+                    continue
+
+                self._insert(cpu)
+            
+            except Exception as e:
+                print(f"Failed to process CPU: {e}")
+                continue
+
+CpuService().run()
