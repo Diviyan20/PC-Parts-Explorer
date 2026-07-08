@@ -1,66 +1,77 @@
 from backend.api.motherboard_api import fetch_motherboard_data
+from backend.models.motherboard import insert_motherboard_data
 import json
 
-# Remove any special characters in strings
-def sanitize(text):
-    if not isinstance(text, str):
-        return text
-    special_characters = '"#$%^&*()-+?_=,!<>/'
-    return ''.join(c for c in text if c not in special_characters)
+class MotherboardService:
+    def __init__(self):
+        self.seen = set()
+    
+    def _sanitize(self, text):
+        if not isinstance(text, str):
+            return text
+        
+        special_characters = '"#$%^&*()-+?_=,!<>/'
+        return ''.join(c for c in text if c not in special_characters)
 
-def transform_motherboard_data():
-    response = fetch_motherboard_data()
-    data = json.loads(response)
+    def _transform(self, motherboard_data):
+        brand = self._sanitize(motherboard_data.get('brand'))
+        model = self._sanitize(motherboard_data.get('model'))
+        socket = self._sanitize(motherboard_data.get('socket'))
+        form_factor = self._sanitize(motherboard_data.get('form_factor'))
+        
+        ram_slots = motherboard_data.get('ram_slots')
+        max_ram = motherboard_data['max_ram']['total'] / 1_000_000_000 if motherboard_data.get('max_ram') else None
 
-    specs = []
-    seen = set()
-    try:
+        color = motherboard_data['color']
+
+        currency = motherboard_data['price'][0] if motherboard_data.get('price') else None
+        price = motherboard_data['price'][1] if motherboard_data.get('price') else None
+
+        return {
+            "brand": brand,
+            "model": model,
+            "socket": socket,
+            "form_factor": form_factor,
+            "ram_slots": ram_slots,
+            "max_ram": max_ram,
+            "color": color,
+            "currency": currency,
+            "price": price
+        }
+    
+    def _is_duplicate(self, motherboard):
+        fingerprint = (motherboard['brand'], motherboard['model'], motherboard['socket'], motherboard['form_factor'], 
+                       motherboard['ram_slots'], motherboard['max_ram'])
+
+        if fingerprint in self.seen:
+            print(f"Duplicate found, skipping {motherboard['brand']} {motherboard['model']}")
+            return True
+        self.seen.add(fingerprint)
+        return False
+
+    def _insert(self, motherboard):
+        insert_motherboard_data(motherboard['brand'], motherboard['model'], motherboard['socket'], motherboard['form_factor'], 
+                                motherboard['ram_slots'], motherboard['max_ram'], motherboard['color'], motherboard['currency'], 
+                                motherboard['price'])
+
+    def run(self):
+        response = fetch_motherboard_data()
+        data = json.loads(response)
 
         for motherboard_data in data['motherboard']:
             try:
-                brand = sanitize(motherboard_data.get('brand'))
-                model = sanitize(motherboard_data.get('model'))
-                socket = sanitize(motherboard_data.get('socket'))
-                form_factor = sanitize(motherboard_data.get('form_factor'))
+                motherboard = self._transform(motherboard_data)
 
-                ram_slots = motherboard_data.get('ram_slots')
-                max_ram = motherboard_data['max_ram']['total'] / 1_000_000_000 if motherboard_data.get('max_ram') else None
-
-                color = motherboard_data['color']
-
-                currency = motherboard_data['price'][0] if motherboard_data.get('price') else None
-                price = motherboard_data['price'][1] if motherboard_data.get('price') else None
-
-                fingerprint = (brand, model, socket, form_factor, ram_slots, max_ram)
-                if fingerprint in seen:
-                    print(f"Duplicate found, skipping: {brand} {model}")
+                if motherboard is None:
                     continue
-                else:
-                    seen.add(fingerprint)
-                
-                motherboard = {
-                    "brand": brand,
-                    "model": model,
-                    "socket": socket,
-                    "form_factor": form_factor,
-                    "ram_slots" : ram_slots,
-                    "max_ram" : max_ram,
-                    "color": color,
-                    "currency" : currency,
-                    "price": price
-                }
+
+                if self._is_duplicate(motherboard):
+                    continue
             
-                specs.append(motherboard)
+                self._insert(motherboard)
             
             except Exception as e:
-                print(f"Failed to process a GPU, skipping: {e}")
+                print(f"Error processing motherboard data: {e}")
                 continue
-        
-        formatted_specs = json.dumps(specs, indent=2)
-        print(f"Motherboard Components:{formatted_specs}")
-        return formatted_specs
-    
-    except Exception as e:
-        raise ValueError("Error cleaning data:", e)
 
-transform_motherboard_data()
+MotherboardService().run()
