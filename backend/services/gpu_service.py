@@ -1,5 +1,5 @@
 from backend.api.gpu_api import fetch_gpu_data
-from backend.models.gpu import insert_gpu_data
+from backend.models.gpu import insert_gpu_data, get_gpu_data
 import json
 
 class GpuService:
@@ -62,6 +62,27 @@ class GpuService:
         )
         print(f"Inserted GPU {gpu['brand']} {gpu['model']}")
     
+    # Fetch GPU data from database
+    def fetch_data(self):
+        data = get_gpu_data()
+        result = []
+
+        for row in data:
+            result.append({
+                "brand":       row[1],
+                "model":       row[2],
+                "chipset":     row[3],
+                "vram":        row[4],
+                "core_clock":  row[5],
+                "boost_clock": row[6],
+                "color":       row[7],
+                "length":      row[8],
+                "currency":    row[9],
+                "price":       row[10],
+            })
+        
+        return result
+    
     # Entry point - runs the entire pipeline
     def run(self):
         response = fetch_gpu_data()
@@ -82,5 +103,3 @@ class GpuService:
             except Exception as e:
                 print(f"Failed to process GPU Data: {e}")
                 continue
-
-GpuService().run()

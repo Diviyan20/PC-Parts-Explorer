@@ -1,5 +1,5 @@
 from backend.api.motherboard_api import fetch_motherboard_data
-from backend.models.motherboard import insert_motherboard_data
+from backend.models.motherboard import insert_motherboard_data, get_motherboard_data
 import json
 
 class MotherboardService:
@@ -53,6 +53,26 @@ class MotherboardService:
         insert_motherboard_data(motherboard['brand'], motherboard['model'], motherboard['socket'], motherboard['form_factor'], 
                                 motherboard['ram_slots'], motherboard['max_ram'], motherboard['color'], motherboard['currency'], 
                                 motherboard['price'])
+    
+    def fetch_data(self):
+        data = get_motherboard_data()
+        result = []
+
+        for row in data:
+            result.append({
+                "brand": row[1],
+                "model": row[2],
+                "socket": row[3],
+                "form_factor": row[4],
+                "ram_slots": row[5],
+                "max_ram": row[6],
+                "color": row[7],
+                "currency": row[8],
+                "price": row[9]
+
+            })
+        
+        return result
 
     def run(self):
         response = fetch_motherboard_data()
@@ -73,5 +93,3 @@ class MotherboardService:
             except Exception as e:
                 print(f"Error processing motherboard data: {e}")
                 continue
-
-MotherboardService().run()

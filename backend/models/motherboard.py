@@ -41,3 +41,19 @@ def insert_motherboard_data(brand, model, socket, form_factor, ram_slots, max_ra
     finally:
         conn.close()
         cur.close()
+
+def get_motherboard_data():
+    conn = connection()
+    cur = conn.cursor()
+
+    try:
+        cur.execute("SELECT * FROM motherboard;")
+        records = cur.fetchall()
+        return records
+    
+    except Exception as e:
+        print(f"Failed to fetch Motherboard data: {e}")
+
+    finally:
+        cur.close()
+        conn.close()

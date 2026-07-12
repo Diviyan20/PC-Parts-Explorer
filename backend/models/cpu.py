@@ -50,24 +50,8 @@ def get_cpu_data():
     try:
         cur.execute("SELECT * FROM cpu;")
         records = cur.fetchall()
-
-        result = []
-        for row in records:
-            result.append({
-                "id":                   str(row[0]),
-                "brand":                row[1],
-                "model":                row[2],
-                "cores":                row[3],
-                "base_clock":           float(row[4]) if row[4] else None,
-                "boost_clock":          float(row[5]) if row[5] else None,
-                "tdp":                  row[6],
-                "integrated_graphics":  row[7],
-                "multithreading":       row[8],
-                "currency":             row[9],
-                "price":                float(row[10]) if row[10] else None
-            })
         
-        return result
+        return records
     
     except Exception as e:
         print(f"Failed to fetch Data: {e}")
