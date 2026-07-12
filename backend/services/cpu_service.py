@@ -1,5 +1,5 @@
 from backend.api.cpu_api import fetch_cpu_data
-from backend.models.cpu import insert_cpu_data
+from backend.models.cpu import insert_cpu_data, get_cpu_data
 import json
 
 class CpuService:
@@ -78,6 +78,27 @@ class CpuService:
             cpu['multithreading'], cpu['currency'], cpu['price']
         )
         print(f"Inserted: {cpu['brand']} {cpu['model']}")
+    
+    # Fetch cpu data
+    def fetch_data(self):
+        data = get_cpu_data()
+        result = []
+
+        for row in data:
+            result.append({
+                "brand":                row[1],
+                "model":                row[2],
+                "cores":                row[3],
+                "base_clock":           row[4],
+                "boost_clock":          row[5],
+                "tdp":                  row[6],
+                "integrated_graphics":  row[7],
+                "multithreading":       row[8],
+                "currency":             row[9],
+                "price":                row[10]
+            })
+        
+        return result
 
     # Entry point - runs the entire pipeline
     def run(self):
@@ -99,5 +120,3 @@ class CpuService:
             except Exception as e:
                 print(f"Failed to process CPU: {e}")
                 continue
-
-CpuService().run()

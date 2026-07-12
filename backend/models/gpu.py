@@ -43,3 +43,19 @@ def insert_gpu_data(brand, model, chipset, vram, core_clock, boost_clock, color,
     finally:
         conn.close()
         cur.close()
+
+def get_gpu_data():
+    conn = connection()
+    cur = conn.cursor()
+    
+    try:
+        cur.execute("SELECT * FROM gpu;")
+        records = cur.fetchall()
+        return records
+    
+    except Exception as e:
+        print(f"Failed to fetch GPU data: {e}")
+    
+    finally:
+        cur.close()
+        conn.close()
