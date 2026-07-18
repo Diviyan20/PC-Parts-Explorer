@@ -69,16 +69,17 @@ class GpuService:
 
         for row in data:
             result.append({
-                "brand":       row[1],
-                "model":       row[2],
-                "chipset":     row[3],
-                "vram":        row[4],
-                "core_clock":  row[5],
+                "id": row[0],
+                "brand": row[1],
+                "model": row[2],
+                "chipset": row[3],
+                "vram": row[4],
+                "core_clock": row[5],
                 "boost_clock": row[6],
-                "color":       row[7],
-                "length":      row[8],
-                "currency":    row[9],
-                "price":       row[10],
+                "color": row[7],
+                "length": row[8],
+                "currency": row[9],
+                "price": row[10],
             })
         
         return result
