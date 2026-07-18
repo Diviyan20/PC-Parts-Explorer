@@ -1,8 +1,8 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Query
+from typing import Optional
 from backend.services.gpu_service import GpuService
 from backend.services.motherboard_service import MotherboardService
 from backend.services.cpu_service import CpuService
-import json
 
 
 # ===========
@@ -19,8 +19,17 @@ app = FastAPI()
 # CPU ROUTES
 # ============
 @app.get("/cpu")
-def fetch_cpu_data():
-    return cpu_service.fetch_data()
+def get_cpu(
+    brand: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None)
+):
+    if brand:
+        return cpu_service.fetch_by_brand(brand)
+    if search:
+        return cpu_service.fetch_by_search(search)
+    
+    return cpu_service.fetch_all_data() # No filters, return everything
+    
 
 @app.get("/cpu/{id}")
 def get_cpu_by_id(id):

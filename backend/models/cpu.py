@@ -1,4 +1,5 @@
 import psycopg2
+from psycopg2.extras import RealDictCursor
 import os
 from dotenv import load_dotenv
 
@@ -38,6 +39,40 @@ def insert_cpu_data(brand, model, cores, tdp, base_clock, boost_clock, integrate
     except Exception as e:
         print(f"Failed to insert data: {e}")
         conn.rollback()
+    
+    finally:
+        cur.close()
+        conn.close()
+    
+# Format each row in the database
+def format_cpu_row(row):
+    return {
+        "id": row["id"],
+        "brand": row["brand"],
+        "model": row["model"],
+        "cores": row["cores"],
+        "base_clock": row["base_clock"],
+        "boost_clock": row["boost_clock"],
+        "tdp": row["tdp"],
+        "integrated_graphics": row["integrated_graphics"],
+        "multithreading": row["multithreading"],
+        "currency": row["currency"],
+        "price": row["price"]
+    }
+
+def get_cpu_by_brand(brand):
+    conn = connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        # ILIKE is case insensitive - Can match with "amd", "Amd", "AMD"
+        cur.execute("SELECT * FROM cpu WHERE brand ILIKE %s;", (brand,))
+        rows = cur.fetchall()
+        
+        return list(rows)
+
+    except Exception as e:
+        print(f"Failed to fetch by brand: {e}")
     
     finally:
         cur.close()
