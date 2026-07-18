@@ -60,6 +60,7 @@ class MotherboardService:
 
         for row in data:
             result.append({
+                "id": row[0],
                 "brand": row[1],
                 "model": row[2],
                 "socket": row[3],

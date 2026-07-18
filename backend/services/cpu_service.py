@@ -86,16 +86,17 @@ class CpuService:
 
         for row in data:
             result.append({
-                "brand":                row[1],
-                "model":                row[2],
-                "cores":                row[3],
-                "base_clock":           row[4],
-                "boost_clock":          row[5],
-                "tdp":                  row[6],
-                "integrated_graphics":  row[7],
-                "multithreading":       row[8],
-                "currency":             row[9],
-                "price":                row[10]
+                "id": row[0],
+                "brand": row[1],
+                "model": row[2],
+                "cores": row[3],
+                "base_clock": row[4],
+                "boost_clock": row[5],
+                "tdp": row[6],
+                "integrated_graphics": row[7],
+                "multithreading": row[8],
+                "currency": row[9],
+                "price": row[10]
             })
         
         return result
