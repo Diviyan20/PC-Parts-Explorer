@@ -80,13 +80,13 @@ def get_cpu_by_brand(brand):
 
 def get_cpu_data():
     conn = connection()
-    cur = conn.cursor()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
         cur.execute("SELECT * FROM cpu;")
         records = cur.fetchall()
         
-        return records
+        return list(records)
     
     except Exception as e:
         print(f"Failed to fetch Data: {e}")
