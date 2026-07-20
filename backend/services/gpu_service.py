@@ -1,5 +1,5 @@
 from backend.api.gpu_api import fetch_gpu_data
-from backend.models.gpu import insert_gpu_data, get_gpu_data
+from backend.models.gpu import insert_gpu_data, get_gpu_data, format_gpu_row, get_gpu_by_brand
 import json
 
 class GpuService:
@@ -63,24 +63,21 @@ class GpuService:
         print(f"Inserted GPU {gpu['brand']} {gpu['model']}")
     
     # Fetch GPU data from database
-    def fetch_data(self):
+    def fetch_all_data(self):
         data = get_gpu_data()
         result = []
 
         for row in data:
-            result.append({
-                "id": row[0],
-                "brand": row[1],
-                "model": row[2],
-                "chipset": row[3],
-                "vram": row[4],
-                "core_clock": row[5],
-                "boost_clock": row[6],
-                "color": row[7],
-                "length": row[8],
-                "currency": row[9],
-                "price": row[10],
-            })
+            result.append(format_gpu_row(row))
+        
+        return result
+
+    def fetch_by_brand(self, brand):
+        data = get_gpu_by_brand(brand)
+        result = []
+
+        for row in data or []:
+            result.append(format_gpu_row(row))
         
         return result
     

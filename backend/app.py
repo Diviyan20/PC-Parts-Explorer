@@ -45,12 +45,22 @@ def get_cpu_by_id(id):
 # GPU ROUTES
 # ============
 @app.get("/gpu")
-def fetch_gpu_data():
-    return gpu_service.fetch_data()
+def get_gpu(
+    brand: Optional[str] = Query(default=None),
+    search: Optional[str] = Query(default=None)
+):
+    if brand:
+        return gpu_service.fetch_by_brand(brand)
+    
+    if search:
+        return gpu_service.fetch_by_search(search)
+    
+    return gpu_service.fetch_all_data()
+    
 
 @app.get("/gpu/{id}")
 def get_gpu_by_id(id):
-    gpu = gpu_service.fetch_data()
+    gpu = gpu_service.fetch_all_data()
 
     for gpu_id in gpu:
         if gpu_id["id"] == id:

@@ -1,4 +1,5 @@
 import psycopg2
+from psycopg2.extras import RealDictCursor
 import os
 from dotenv import load_dotenv
 
@@ -44,9 +45,25 @@ def insert_gpu_data(brand, model, chipset, vram, core_clock, boost_clock, color,
         conn.close()
         cur.close()
 
+def format_gpu_row(row):
+    return{
+        "id": row["id"],
+        "brand": row["brand"],
+        "model": row["model"],
+        "chipset": row["chipset"],
+        "vram": row["vram"],
+        "core_clock": row["core_clock"],
+        "boost_clock": row["boost_clock"],
+        "color": row["color"],
+        "length": row["length"],
+        "currency": row["currency"],
+        "price": row["price"]
+
+    }
+
 def get_gpu_data():
     conn = connection()
-    cur = conn.cursor()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
     
     try:
         cur.execute("SELECT * FROM gpu;")
@@ -56,6 +73,23 @@ def get_gpu_data():
     except Exception as e:
         print(f"Failed to fetch GPU data: {e}")
     
+    finally:
+        cur.close()
+        conn.close()
+    
+def get_gpu_by_brand(brand):
+    conn = connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        cur.execute("SELECT * FROM gpu WHERE brand ILIKE %s", (brand, ))
+        rows = cur.fetchall()
+
+        return list(rows)
+
+    except Exception as e:
+        print(f"Failed to fetch GPU data by brand: {e}")
+        
     finally:
         cur.close()
         conn.close()
