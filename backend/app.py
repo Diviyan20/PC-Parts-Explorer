@@ -71,8 +71,17 @@ def get_gpu_by_id(id):
 # MOTHERBOARD ROUTES
 # ====================
 @app.get("/motherboard")
-def fetch_motherboard_data():
-    return motherboard_service.fetch_data()
+def get_motherboard(
+    brand: Optional[str] =  Query(default=None),
+    search: Optional[str] = Query(default=None)
+):
+    if brand:
+        return motherboard_service.fetch_by_brand(brand)
+
+    if search:
+        return motherboard_service.search_by_brand(search)
+    
+    return motherboard_service.fetch_all_data()
 
 @app.get("/motherboard/{id}")
 def get_motherboard_by_id(id):

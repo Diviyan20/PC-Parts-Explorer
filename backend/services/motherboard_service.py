@@ -1,5 +1,5 @@
 from backend.api.motherboard_api import fetch_motherboard_data
-from backend.models.motherboard import insert_motherboard_data, get_motherboard_data
+from backend.models.motherboard import insert_motherboard_data, get_motherboard_data, format_motheboard_row, get_motherboard_by_brand
 import json
 
 class MotherboardService:
@@ -54,24 +54,21 @@ class MotherboardService:
                                 motherboard['ram_slots'], motherboard['max_ram'], motherboard['color'], motherboard['currency'], 
                                 motherboard['price'])
     
-    def fetch_data(self):
+    def fetch_all_data(self):
         data = get_motherboard_data()
         result = []
 
         for row in data:
-            result.append({
-                "id": row[0],
-                "brand": row[1],
-                "model": row[2],
-                "socket": row[3],
-                "form_factor": row[4],
-                "ram_slots": row[5],
-                "max_ram": row[6],
-                "color": row[7],
-                "currency": row[8],
-                "price": row[9]
+            result.append(format_motheboard_row(row))
+        
+        return result
 
-            })
+    def fetch_by_brand(self, brand):
+        data = get_motherboard_by_brand(brand)
+        result = []
+
+        for row in data:
+            result.append(format_motheboard_row(row))
         
         return result
 
