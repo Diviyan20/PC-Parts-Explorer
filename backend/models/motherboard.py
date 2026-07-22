@@ -1,4 +1,5 @@
 import psycopg2
+from psycopg2.extras import RealDictCursor
 import os
 from dotenv import load_dotenv
 
@@ -41,6 +42,37 @@ def insert_motherboard_data(brand, model, socket, form_factor, ram_slots, max_ra
     finally:
         conn.close()
         cur.close()
+
+def format_motheboard_row(row):
+    return {
+        "id": row["id"],
+        "brand": row["brand"],
+        "model": row["model"],
+        "socket": row["socket"],
+        "form_factor": row["form_factor"],
+        "ram_slots": row["ram_slots"],
+        "max_ram": row["max_ram"],
+        "color": row["color"],
+        "currency": row["currency"],
+        "price": row["price"]
+    }
+
+def get_motherboard_by_brand(brand):
+    conn = connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        cur.execute("SELECT * FROM motherboard WHERE brand ILIKE %s;", (brand,))
+        rows = cur.fetchall()
+
+        return list(rows)
+
+    except Exception as e:
+        print(f"Failed to fetch motherboard data by brand: {e}")
+    
+    finally:
+        cur.close()
+        conn.close()
 
 def get_motherboard_data():
     conn = connection()
