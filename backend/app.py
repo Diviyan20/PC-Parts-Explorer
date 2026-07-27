@@ -1,4 +1,4 @@
-from fastapi import FastAPI, Request, Query
+from fastapi import FastAPI, Query
 from typing import Optional
 from backend.services.gpu_service import GpuService
 from backend.services.motherboard_service import MotherboardService
@@ -26,7 +26,7 @@ def get_cpu(
     if brand:
         return cpu_service.fetch_by_brand(brand)
     if search:
-        return cpu_service.fetch_by_search(search)
+        return cpu_service.search_cpu_data(search)
     
     return cpu_service.fetch_all_data() # No filters, return everything
     

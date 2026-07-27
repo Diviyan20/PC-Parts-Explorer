@@ -1,5 +1,5 @@
 from backend.api.cpu_api import fetch_cpu_data
-from backend.models.cpu import insert_cpu_data, get_cpu_data, get_cpu_by_brand, format_cpu_row
+from backend.models.cpu import insert_cpu_data, get_cpu_data, get_cpu_by_brand, format_cpu_row, search_cpu
 import json
 
 class CpuService:
@@ -98,7 +98,17 @@ class CpuService:
             result.append(format_cpu_row(row))
         
         return result
-            
+    
+    # Search CPU data
+    def search_cpu_data(self, query):
+        data = search_cpu(query)
+        result = []
+
+        for row in data:
+            result.append(format_cpu_row(row))
+
+        return result
+                
     # Entry point - runs the entire pipeline
     def run(self):
         response = fetch_cpu_data()

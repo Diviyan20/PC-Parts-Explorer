@@ -94,3 +94,19 @@ def get_cpu_data():
     finally:
         cur.close()
         conn.close()
+
+def search_cpu(query):
+    conn = connection()
+    cur = conn.cursor(cursor_factory=RealDictCursor)
+
+    try:
+        cur.execute("SELECT * FROM cpu WHERE model ILIKE %s;", (f"%{query}%",))
+        rows = cur.fetchall()
+        return [format_cpu_row(row) for row in rows]
+
+    except Exception as e:
+        print(f"Failed to search CPU data: {e}")
+    
+    finally:
+        cur.close()
+        conn.close()
